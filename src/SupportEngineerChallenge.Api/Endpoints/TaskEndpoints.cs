@@ -12,13 +12,21 @@ public static class TaskEndpoints
 
         group.MapGet("", async (string userId, int? limit, AppDbContext db) =>
         {
-            var all = await db.Tasks.AsNoTracking().ToListAsync();
+            // var all = await db.Tasks.AsNoTracking().ToListAsync();
 
-            var filtered = all
-                .Where(t => t.UserId == userId)
+            // var filtered = all
+            //     .Where(t => t.UserId == userId)
+            //     .OrderByDescending(t => t.CreatedAt)
+            //     .Take(Math.Clamp(limit ?? 50, 1, 200))
+            //     .ToList();
+
+            // return Results.Ok(filtered);
+            var filtered = await db.Tasks
+                .AsNoTracking()
+                .Where(t => t.UserId == userId)      // Filter at database level
                 .OrderByDescending(t => t.CreatedAt)
                 .Take(Math.Clamp(limit ?? 50, 1, 200))
-                .ToList();
+                .ToListAsync();                       // Only fetches needed rows
 
             return Results.Ok(filtered);
         });
@@ -26,7 +34,10 @@ public static class TaskEndpoints
         group.MapPost("", async (HttpContext ctx, CreateTaskRequest req, AppDbContext db) =>
         {
             var clientTimestamp = ctx.Request.Headers["X-Client-Timestamp"].ToString();
-            var createdAt = DateTime.Parse(clientTimestamp);
+            // var createdAt = DateTime.Parse(clientTimestamp);
+            var createdAt = string.IsNullOrWhiteSpace(clientTimestamp) 
+                ? DateTime.UtcNow 
+                : DateTime.TryParse(clientTimestamp, out var parsed) ? parsed : DateTime.UtcNow;
 
             if (string.IsNullOrWhiteSpace(req.UserId) || string.IsNullOrWhiteSpace(req.Title))
                 return Results.BadRequest(new { message = "userId and title are required" });

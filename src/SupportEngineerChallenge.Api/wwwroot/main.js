@@ -43,8 +43,10 @@ async function refresh() {
 
   const items = await res.json();
 
-  state.tasks = state.tasks.concat(items)
-    .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  // state.tasks = state.tasks.concat(items)
+  //   .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  state.tasks = items
+  .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
 
   render();
 }
@@ -62,7 +64,8 @@ async function addTask() {
   if (includeHeader) {
     headers["X-Client-Timestamp"] = new Date().toISOString();
   } else {
-    headers["X-Client-Timestamp"] = "";
+    // headers["X-Client-Timestamp"] = "";
+    headers["X-Client-Timestamp"] = new Date().toISOString();
   }
 
   const res = await fetch("/api/tasks", {
